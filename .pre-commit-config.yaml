@@ -59,7 +59,7 @@ repos:
       - id: privileged-jobs
 
   # Local hooks — project-specific quality gates
-  # python-tests needs /opt/homebrew/bin/{python3,magick} and /usr/bin/jq (Apple Silicon macOS).
+  # python-tests needs uv, /opt/homebrew/bin/magick, and /usr/bin/jq (Apple Silicon macOS).
   - repo: local
     hooks:
       - id: sensitive-staged-paths
@@ -76,7 +76,7 @@ repos:
         pass_filenames: false
       - id: python-tests
         name: Python unit tests
-        entry: python3 -m unittest discover -s tests -v
+        entry: uv run --managed-python --no-project --python 3.15 python -m unittest discover -s tests -v
         language: system
         always_run: true
         pass_filenames: false

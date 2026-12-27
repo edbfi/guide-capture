@@ -65,8 +65,10 @@ brew install --cask android-commandlinetools
 ```
 
 It also uses the macOS executables `/usr/bin/jq`, `/usr/bin/tar`, `/usr/bin/shasum`, and
-`/usr/bin/stat`. Development checks additionally require `shellcheck` and
-[`prek`](https://prek.j178.dev). Run `bin/guide-capture doctor` to verify the pinned system image,
+`/usr/bin/stat`. Development checks additionally require `shellcheck`,
+[`prek`](https://prek.j178.dev), and [`uv`](https://docs.astral.sh/uv/). The tests and smoke
+check use uv-managed Python 3.15. CI also runs the tests on uv-managed Python 3.14.
+Run `bin/guide-capture doctor` to verify the pinned system image,
 emulator/ADB versions, required tools, profile, font, permissions, and sealed archive.
 
 ## Setup

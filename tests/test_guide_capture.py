@@ -455,6 +455,7 @@ class WrapperContractTests(unittest.TestCase):
         self.temporary_path = Path(self.temporary_directory.name)
         self.private_root = self.temporary_path / "private"
         self.environment = os.environ.copy()
+        self.environment["GUIDE_CAPTURE_TEST_PYTHON"] = sys.executable
         self.environment["GUIDE_CAPTURE_PRIVATE"] = str(self.private_root)
 
     def tearDown(self) -> None:
@@ -478,6 +479,22 @@ class WrapperContractTests(unittest.TestCase):
         result = json.loads(completed.stdout)
         self.assertEqual(result["command"], "annotate")
         self.assertIn("inside specs/", result["error"])
+
+    def test_validate_rejects_a_relative_test_interpreter(self) -> None:
+        self.environment["GUIDE_CAPTURE_TEST_PYTHON"] = "relative/python"
+        completed = self.run_wrapper(
+            "validate", "specs/hvordan-bruger-jeg-os2faktor.android.json"
+        )
+        self.assertEqual(completed.returncode, 64)
+        self.assertIn("must be absolute", json.loads(completed.stdout)["error"])
+
+    def test_credential_commands_ignore_the_test_interpreter(self) -> None:
+        self.environment["GUIDE_CAPTURE_TEST_PYTHON"] = "relative/python"
+        for command in ("login-ishoj", "unlock-os2faktor"):
+            with self.subTest(command=command):
+                completed = self.run_wrapper(command, "android")
+                self.assertEqual(completed.returncode, 69)
+                self.assertEqual(json.loads(completed.stdout)["error"], "no active Android run")
 
     def test_validate_accepts_the_tracked_spec_before_boot(self) -> None:
         completed = self.run_wrapper(
