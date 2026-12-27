@@ -480,6 +480,14 @@ class WrapperContractTests(unittest.TestCase):
         self.assertEqual(result["command"], "annotate")
         self.assertIn("inside specs/", result["error"])
 
+    def test_validate_rejects_a_relative_test_interpreter(self) -> None:
+        self.environment["GUIDE_CAPTURE_TEST_PYTHON"] = "relative/python"
+        completed = self.run_wrapper(
+            "validate", "specs/hvordan-bruger-jeg-os2faktor.android.json"
+        )
+        self.assertEqual(completed.returncode, 64)
+        self.assertIn("must be absolute", json.loads(completed.stdout)["error"])
+
     def test_validate_accepts_the_tracked_spec_before_boot(self) -> None:
         completed = self.run_wrapper(
             "validate", "specs/hvordan-bruger-jeg-os2faktor.android.json"

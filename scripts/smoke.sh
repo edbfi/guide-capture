@@ -1,5 +1,5 @@
 #!/bin/bash
-# Smoke: the wrapper validates the tracked specification on a bare Apple Silicon macOS runner.
+# Smoke: the wrapper validates the tracked specification with uv-managed Python 3.15 before CI installs hook tools.
 # No emulator, sealed golden or credentials; the private tree is a throwaway directory.
 
 set -euo pipefail

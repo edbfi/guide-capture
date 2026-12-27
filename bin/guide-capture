@@ -38,10 +38,6 @@ ZSTD="/opt/homebrew/bin/zstd"
 MAGICK="/opt/homebrew/bin/magick"
 JQ="/usr/bin/jq"
 PYTHON="/opt/homebrew/bin/python3"
-# Only tests with a separate private tree supply their own interpreter.
-if [[ -n "${GUIDE_CAPTURE_PRIVATE:-}" && "${GUIDE_CAPTURE_TEST_PYTHON:-}" == /* ]]; then
-  PYTHON="$GUIDE_CAPTURE_TEST_PYTHON"
-fi
 TAR="/usr/bin/tar"
 SHASUM="/usr/bin/shasum"
 STAT="/usr/bin/stat"
@@ -76,6 +72,17 @@ fail() {
     '{ok:false, command:$command, error:$error}'
   exit "$exit_code"
 }
+
+# Limit the test interpreter to the wrapper tests' commands. Credential commands
+# always use Homebrew even when the operator relocates the private tree.
+case "$COMMAND_NAME" in
+  validate | annotate | kill)
+    if [[ -n "${GUIDE_CAPTURE_PRIVATE:-}" && -n "${GUIDE_CAPTURE_TEST_PYTHON:-}" ]]; then
+      [[ "$GUIDE_CAPTURE_TEST_PYTHON" == /* ]] || fail 64 "test interpreter path must be absolute"
+      PYTHON="$GUIDE_CAPTURE_TEST_PYTHON"
+    fi
+    ;;
+esac
 
 usage() {
   cat >&2 <<'EOF'
