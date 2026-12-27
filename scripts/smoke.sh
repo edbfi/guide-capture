@@ -17,10 +17,10 @@ fail() {
 private_root="$(mktemp -d)"
 trap 'rm -rf -- "$private_root"' EXIT
 
-GUIDE_CAPTURE_TEST_PYTHON="$(uv run --managed-python --no-project --python 3.15 python -c 'import sys; print(sys.executable)')"
-export GUIDE_CAPTURE_TEST_PYTHON
+# Run the wrapper before uv removes the isolated environment.
 status=0
-output="$(GUIDE_CAPTURE_PRIVATE="$private_root" bin/guide-capture validate "$SPEC")" || status=$?
+output="$(GUIDE_CAPTURE_PRIVATE="$private_root" uv run --isolated --managed-python --no-project --python 3.15 \
+  sh -c 'GUIDE_CAPTURE_TEST_PYTHON="$VIRTUAL_ENV/bin/python" exec bin/guide-capture validate "$1"' sh "$SPEC")" || status=$?
 [[ "$status" -eq 0 ]] || fail "validate exited with $status: $output"
 
 # The expected values come from the spec itself, read by jq rather than the Python helper.
