@@ -17,6 +17,8 @@ fail() {
 private_root="$(mktemp -d)"
 trap 'rm -rf -- "$private_root"' EXIT
 
+unset UV_PYTHON_PREFERENCE UV_MANAGED_PYTHON UV_NO_MANAGED_PYTHON VIRTUAL_ENV CONDA_PREFIX
+
 # Run the wrapper before uv removes the isolated environment.
 status=0
 output="$(GUIDE_CAPTURE_PRIVATE="$private_root" uv run --isolated --managed-python --no-project --python 3.15 \
