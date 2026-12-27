@@ -17,6 +17,8 @@ fail() {
 private_root="$(mktemp -d)"
 trap 'rm -rf -- "$private_root"' EXIT
 
+GUIDE_CAPTURE_TEST_PYTHON="$(uv run --managed-python --no-project --python 3.15 python -c 'import sys; print(sys.executable)')"
+export GUIDE_CAPTURE_TEST_PYTHON
 status=0
 output="$(GUIDE_CAPTURE_PRIVATE="$private_root" bin/guide-capture validate "$SPEC")" || status=$?
 [[ "$status" -eq 0 ]] || fail "validate exited with $status: $output"

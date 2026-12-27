@@ -455,6 +455,7 @@ class WrapperContractTests(unittest.TestCase):
         self.temporary_path = Path(self.temporary_directory.name)
         self.private_root = self.temporary_path / "private"
         self.environment = os.environ.copy()
+        self.environment["GUIDE_CAPTURE_TEST_PYTHON"] = sys.executable
         self.environment["GUIDE_CAPTURE_PRIVATE"] = str(self.private_root)
 
     def tearDown(self) -> None:

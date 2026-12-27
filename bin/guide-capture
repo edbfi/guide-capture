@@ -38,6 +38,10 @@ ZSTD="/opt/homebrew/bin/zstd"
 MAGICK="/opt/homebrew/bin/magick"
 JQ="/usr/bin/jq"
 PYTHON="/opt/homebrew/bin/python3"
+# Only tests with a separate private tree supply their own interpreter.
+if [[ -n "${GUIDE_CAPTURE_PRIVATE:-}" && "${GUIDE_CAPTURE_TEST_PYTHON:-}" == /* ]]; then
+  PYTHON="$GUIDE_CAPTURE_TEST_PYTHON"
+fi
 TAR="/usr/bin/tar"
 SHASUM="/usr/bin/shasum"
 STAT="/usr/bin/stat"
@@ -162,7 +166,7 @@ state_value() {
 
 require_manifest() {
   local result
-  if ! result="$($PYTHON "$HELPER" validate-profile "$MANIFEST")"; then
+  if ! result="$("$PYTHON" "$HELPER" validate-profile "$MANIFEST")"; then
     fail 65 "$(printf '%s' "$result" | "$JQ" -r '.error // "Android profile is invalid"')"
   fi
 }
@@ -227,14 +231,14 @@ clear_notifications_semantically() {
   local base="$RUN_DIR/notification-check" match_json x y result=unsupported
   adb_target shell cmd statusbar expand-notifications
   capture_dump "$base"
-  if match_json="$($PYTHON "$HELPER" match "$base.json" '{"text":"Ingen notifikationer"}')"; then
+  if match_json="$("$PYTHON" "$HELPER" match "$base.json" '{"text":"Ingen notifikationer"}')"; then
     result=none
-  elif match_json="$($PYTHON "$HELPER" match "$base.json" '{"text":"Ryd alle"}')"; then
+  elif match_json="$("$PYTHON" "$HELPER" match "$base.json" '{"text":"Ryd alle"}')"; then
     x="$(printf '%s' "$match_json" | "$JQ" -r '.matches[0].center.x')"
     y="$(printf '%s' "$match_json" | "$JQ" -r '.matches[0].center.y')"
     adb_target shell input tap "$x" "$y"
     result=cleared
-  elif match_json="$($PYTHON "$HELPER" match "$base.json" '{"content_desc":"Ryd alle"}')"; then
+  elif match_json="$("$PYTHON" "$HELPER" match "$base.json" '{"content_desc":"Ryd alle"}')"; then
     x="$(printf '%s' "$match_json" | "$JQ" -r '.matches[0].center.x')"
     y="$(printf '%s' "$match_json" | "$JQ" -r '.matches[0].center.y')"
     adb_target shell input tap "$x" "$y"
@@ -274,7 +278,7 @@ command_doctor() {
   fi
 
   local manifest_ok=false manifest_result manifest_detail
-  if [[ -x "$PYTHON" ]] && manifest_result="$($PYTHON "$HELPER" validate-profile "$MANIFEST")"; then
+  if [[ -x "$PYTHON" ]] && manifest_result="$("$PYTHON" "$HELPER" validate-profile "$MANIFEST")"; then
     manifest_ok=true
     doctor_add manifest true "valid schema"
   else
@@ -538,7 +542,7 @@ command_open() {
   shift
   [[ "$#" -eq 1 ]] || fail 64 "open requires one HTTPS URL or Android package name"
   local target="$1" parsed kind value expected_package package_path deadline foreground="" evidence_base
-  if ! parsed="$($PYTHON "$HELPER" open-target "$target")"; then
+  if ! parsed="$("$PYTHON" "$HELPER" open-target "$target")"; then
     fail 64 "$(printf '%s' "$parsed" | "$JQ" -r '.error // "open target is invalid"')"
   fi
   kind="$(printf '%s' "$parsed" | "$JQ" -r '.type')"
@@ -602,7 +606,7 @@ command_wait() {
   local temporary_base="$RUN_DIR/wait-latest" match_json match_status count evidence_base
   while (( $(/bin/date +%s) < deadline )); do
     capture_dump "$temporary_base"
-    if match_json="$($PYTHON "$HELPER" match "$temporary_base.json" "$selector")"; then
+    if match_json="$("$PYTHON" "$HELPER" match "$temporary_base.json" "$selector")"; then
       evidence_base="$RUN_LOG_DIR/wait-$(timestamp_id)"
       /bin/cp "$temporary_base.xml" "$evidence_base.xml"
       /bin/cp "$temporary_base.json" "$evidence_base.json"
@@ -640,7 +644,7 @@ command_tap() {
   local before after match_json match_status count reason x y
   before="$RUN_LOG_DIR/tap-before-$(timestamp_id)"
   capture_dump "$before"
-  if match_json="$($PYTHON "$HELPER" match "$before.json" "$selector")"; then
+  if match_json="$("$PYTHON" "$HELPER" match "$before.json" "$selector")"; then
     x="$(printf '%s' "$match_json" | "$JQ" -r '.matches[0].center.x')"
     y="$(printf '%s' "$match_json" | "$JQ" -r '.matches[0].center.y')"
   else
@@ -714,14 +718,14 @@ command_type_public() {
   local selector="$1" public_text="$2" text_length before after match_json match_status count reason
   local selector_key field_class field_text is_clickable is_focusable is_password x y after_match
 
-  if ! text_length="$($PYTHON -c 'import sys; sys.path.insert(0, sys.argv[1]); from guide_capture import validate_public_text; print(validate_public_text(sys.argv[2]))' "$REPO_ROOT/lib" "$public_text" 2>/dev/null)"; then
+  if ! text_length="$("$PYTHON" -c 'import sys; sys.path.insert(0, sys.argv[1]); from guide_capture import validate_public_text; print(validate_public_text(sys.argv[2]))' "$REPO_ROOT/lib" "$public_text" 2>/dev/null)"; then
     fail 64 "public text must be 1-64 ASCII letters, digits, dots, underscores, or hyphens"
   fi
 
   require_target
   before="$RUN_LOG_DIR/type-public-before-$(timestamp_id)"
   capture_dump "$before"
-  if match_json="$($PYTHON "$HELPER" match "$before.json" "$selector")"; then
+  if match_json="$("$PYTHON" "$HELPER" match "$before.json" "$selector")"; then
     selector_key="$(printf '%s' "$match_json" | "$JQ" -r '.selector | keys[0]')"
     [[ "$selector_key" == resource_id ]] || fail 64 "type-public requires an exact resource_id selector"
     field_class="$(printf '%s' "$match_json" | "$JQ" -r '.matches[0].class')"
@@ -753,7 +757,7 @@ command_type_public() {
 
   after="$RUN_LOG_DIR/type-public-after-$(timestamp_id)"
   capture_dump "$after"
-  if ! after_match="$($PYTHON "$HELPER" match "$after.json" "$selector")"; then
+  if ! after_match="$("$PYTHON" "$HELPER" match "$after.json" "$selector")"; then
     fail 69 "typed field could not be verified after entry"
   fi
   [[ "$(printf '%s' "$after_match" | "$JQ" -r '.matches[0].text')" == "$public_text" ]] \
@@ -816,7 +820,7 @@ command_login_ishoj() {
   fi
 
   capture_dump "$sensitive"
-  if ! login_match="$($PYTHON "$HELPER" match "$sensitive.json" '{"text":"Login"}')"; then
+  if ! login_match="$("$PYTHON" "$HELPER" match "$sensitive.json" '{"text":"Login"}')"; then
     fail 69 "the exact Ishøj Login button was unavailable after credential entry"
   fi
   x="$(printf '%s' "$login_match" | "$JQ" -r '.matches[0].center.x')"
@@ -906,7 +910,7 @@ command_validate() {
   require_annotation_spec "$1"
 
   local result status error
-  if result="$($PYTHON "$HELPER" validate-spec "$SPEC_RESOLVED")"; then
+  if result="$("$PYTHON" "$HELPER" validate-spec "$SPEC_RESOLVED")"; then
     human "Validated the annotation specification."
     log_event success
     printf '%s\n' "$result"
@@ -942,7 +946,7 @@ command_annotate() {
     || fail 65 "raw capture run resolved outside the expected directory"
   /bin/mkdir -p "$REVIEWED_DIR"
   /bin/chmod 700 "$REVIEWED_DIR"
-  if result="$($PYTHON "$HELPER" annotate "$SPEC_RESOLVED" "$raw_dir" "$REVIEWED_DIR" "$MAGICK")"; then
+  if result="$("$PYTHON" "$HELPER" annotate "$SPEC_RESOLVED" "$raw_dir" "$REVIEWED_DIR" "$MAGICK")"; then
     human "Prepared redacted Android images for human review."
     log_event success
     printf '%s\n' "$result"
