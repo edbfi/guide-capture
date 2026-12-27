@@ -488,6 +488,14 @@ class WrapperContractTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 64)
         self.assertIn("must be absolute", json.loads(completed.stdout)["error"])
 
+    def test_credential_commands_ignore_the_test_interpreter(self) -> None:
+        self.environment["GUIDE_CAPTURE_TEST_PYTHON"] = "relative/python"
+        for command in ("login-ishoj", "unlock-os2faktor"):
+            with self.subTest(command=command):
+                completed = self.run_wrapper(command, "android")
+                self.assertEqual(completed.returncode, 69)
+                self.assertEqual(json.loads(completed.stdout)["error"], "no active Android run")
+
     def test_validate_accepts_the_tracked_spec_before_boot(self) -> None:
         completed = self.run_wrapper(
             "validate", "specs/hvordan-bruger-jeg-os2faktor.android.json"
