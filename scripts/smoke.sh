@@ -17,6 +17,7 @@ fail() {
 private_root="$(mktemp -d)"
 trap 'rm -rf -- "$private_root"' EXIT
 
+# Inherited preferences can conflict with --managed-python, and active environments can override it.
 unset UV_PYTHON_PREFERENCE UV_MANAGED_PYTHON UV_NO_MANAGED_PYTHON VIRTUAL_ENV CONDA_PREFIX
 
 # Run the wrapper before uv removes the isolated environment.
