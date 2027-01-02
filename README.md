@@ -1,166 +1,81 @@
 <p align="center">
   <img src="docs/assets/guide-capture-logo.svg" alt="guide-capture logo" width="160" height="160">
 </p>
+
 <h1 align="center">guide-capture</h1>
-<p align="center"><strong>Reproducerbare Android-skærmbilleder til vejledninger</strong></p>
+
 <p align="center">
-  <a href="https://github.com/edbfi/guide-capture/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0--or--later-blue?style=flat" alt="License: AGPL-3.0-or-later"></a>
-  <a href="https://git.savannah.gnu.org/cgit/bash.git/"><img src="https://img.shields.io/badge/Bash-4EAA25?style=flat&amp;logo=gnubash&amp;logoColor=white" alt="Bash"></a>
-  <a href="https://github.com/python/cpython" title="CPython implementation source"><img src="https://img.shields.io/badge/Python-3776AB?style=flat&amp;logo=python&amp;logoColor=white" alt="Python"></a>
-  <a href="https://android.googlesource.com/platform/external/qemu" title="Android Emulator implementation source"><img src="https://img.shields.io/badge/Android_Emulator-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android Emulator"></a>
-  <a href="https://github.com/edbfi/guide-capture/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/edbfi/guide-capture/ci.yml?branch=main&amp;event=push&amp;label=CI&amp;style=flat" alt="CI"></a>
+  <strong>Clean, anonymised Android screenshots for guides</strong>
 </p>
 
-A disposable Android capture environment with explicit redaction, annotation, and human review.
+<p align="center">
+  <a href="https://github.com/edbfi/guide-capture/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/edbfi/guide-capture/ci.yml?branch=main&amp;event=push&amp;label=CI&amp;style=flat" alt="CI"></a>
+  <a href="https://git.savannah.gnu.org/cgit/bash.git/" title="GNU Bash source"><img src="https://img.shields.io/badge/Bash-4EAA25?style=flat&amp;logo=gnubash&amp;logoColor=white" alt="Bash"></a>
+  <a href="https://github.com/python/cpython" title="CPython source"><img src="https://img.shields.io/badge/Python-3776AB?style=flat&amp;logo=python&amp;logoColor=white" alt="Python"></a>
+  <a href="https://android.googlesource.com/platform/external/qemu" title="Android Emulator source"><img src="https://img.shields.io/badge/Android_Emulator-3DDC84?style=flat&amp;logo=android&amp;logoColor=white" alt="Android Emulator"></a>
+  <br>
+  <a href="https://github.com/edbfi/guide-capture/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue?style=flat" alt="License: AGPL-3.0-or-later"></a>
+</p>
 
-## Overview
+Takes screenshots of an app in a disposable Android emulator, covers the personal data you mark and numbers the steps. You get one PNG per step, ready for review.
 
-Guide Capture restores a sealed Android AVD into a short-lived run and exposes one verified action
-at a time. An operator or agent follows a JSON step specification, captures the required screens,
-declares privacy redactions and instructional highlights, and stages PNGs for review. The tool does
-not publish assets.
+<p align="center">
+  <img src="docs/assets/preview.png" alt="Two finished screenshots of a made-up Danish club app. In step 1, Messages is outlined and the user's name is covered. In step 2, New message is outlined and every sender and message is covered." width="560">
+</p>
 
-The bundled profile and protected login commands target Danish education services, including Aula,
-UniLogin, Ishøj IdP, and OS2faktor. The selector and annotation pipeline itself is not tied to one
-guide.
+## Quick start
 
-## Output
+You need a Mac with Apple Silicon.
 
-| Step 1 — pick login | Step 5 — redacted device list | Step 7 — redacted file listing |
-|:---:|:---:|:---:|
-| <img src="examples/hvordan-bruger-jeg-os2faktor/01.android.png" width="220" alt="Aula login options with callout 1"> | <img src="examples/hvordan-bruger-jeg-os2faktor/05.android.png" width="220" alt="OS2faktor device list with a second device redacted"> | <img src="examples/hvordan-bruger-jeg-os2faktor/07.android.png" width="220" alt="Aula secure files with the listing redacted"> |
+1. Get guide-capture. Then add the [tools](docs/setup.md#tools) and a [sealed phone](docs/setup.md#sealed-phone), the encrypted Android image that every run starts from.
 
-Reviewed output includes `annotation-report.json`, which records relative input/output paths,
-dimensions, SHA-256 hashes, redaction counts, and the mandatory human-review gate. The tracked
-[`examples/`](examples/) directory is a frozen reviewed output set.
+   ```sh
+   git clone https://github.com/edbfi/guide-capture
+   cd guide-capture
+   bin/guide-capture doctor
+   ```
 
-## Safety contract
+2. When `doctor` passes, start the phone and open your app or page.
 
-- Raw captures, UI dumps, logs, credentials, the decrypted AVD, and working output stay beneath the
-  configured private tree, which defaults to the gitignored `private/` directory.
-- Device input uses one exact `text`, `content_desc`, or `resource_id` selector and stops on zero or
-  multiple enabled matches. Approved WebView actions use a fixed HTTPS host allowlist.
-- Generic text entry accepts only a short public ASCII token in one verified empty, non-password
-  field. The protected login commands read their authorized values from a mode-`600` file without
-  putting them in arguments or retained evidence.
-- Redaction is opaque and runs before annotation. Source dimensions and all coordinates are
-  validated before output is written.
-- Existing captures, reviewed PNGs, reports, and sealed archives are never overwritten.
-- The emulator and dedicated ADB server are isolated from a developer's default ADB server and are
-  destroyed by `kill android`; raw captures and logs remain for review.
-- Only explicitly approved reviewed PNGs may be copied into a guides repository.
+   ```sh
+   bin/guide-capture boot android
+   bin/guide-capture open android https://example.dk
+   ```
 
-The binding operating procedure is [`skills/guide-capture/SKILL.md`](skills/guide-capture/SKILL.md).
-Privacy and annotation review criteria are in
-[`skills/guide-capture/references/annotation-redaction.md`](skills/guide-capture/references/annotation-redaction.md).
+3. Take a screenshot of each step, then tap on to the next.
 
-## Requirements
+   ```sh
+   bin/guide-capture shot android 01
+   bin/guide-capture tap android '{"text":"Beskeder"}'
+   bin/guide-capture wait android '{"text":"Ny besked"}'
+   bin/guide-capture shot android 02
+   ```
 
-The wrapper targets Apple Silicon macOS with Homebrew at `/opt/homebrew` and Android command-line
-tools at `/opt/homebrew/share/android-commandlinetools`. Install the Homebrew dependencies:
+4. Look through the screenshots in `private/runtime/raw-captures/`. List what to cover and highlight in `specs/my-guide.json`, as shown in [Guide file](docs/setup.md#guide-file).
 
-```bash
-brew install age zstd imagemagick node python@3.14
-brew install --cask android-commandlinetools
-```
+5. Make the finished images and shut the phone down.
 
-It also uses the macOS executables `/usr/bin/jq`, `/usr/bin/tar`, `/usr/bin/shasum`, and
-`/usr/bin/stat`. Development checks additionally require `shellcheck`,
-[`prek`](https://prek.j178.dev) 0.5.0 or later, and [`uv`](https://docs.astral.sh/uv/) on `PATH`.
-The tests and smoke check use uv-managed Python 3.15. CI also runs the tests on uv-managed Python 3.14.
-Run `bin/guide-capture doctor` to verify the pinned system image,
-emulator/ADB versions, required tools, profile, font, permissions, and sealed archive.
+   ```sh
+   bin/guide-capture annotate specs/my-guide.json
+   bin/guide-capture kill android
+   ```
 
-## Setup
+The images are in `private/reviewed-output/`, in a folder named after the guide. See [a finished guide](examples/hvordan-bruger-jeg-os2faktor/). If `annotate` failed or a cover is wrong, [run it again](docs/setup.md#corrections) without a new capture.
 
-```bash
-git clone git@github.com:edbfi/guide-capture.git
-cd guide-capture
-prek install --hook-type pre-commit --hook-type commit-msg
-```
+## Protecting personal data
 
-The hooks live in `.pre-commit-config.yaml`. CI runs the same checks on Apple Silicon macOS; run
-them locally with:
+> [!WARNING]
+> guide-capture does not find personal data for you. It covers only what you mark. Check every finished image at full size before you share it.
 
-```bash
-prek run --all-files --hook-stage manual
-scripts/smoke.sh
-```
+- **Solid covers.** Marked areas are painted over completely, never blurred.
+- **Nothing is published.** Copy only approved images out of `private/`. Git ignores that folder, and it holds uncovered screenshots and logs.
+- **Every run is disposable.** `kill android` deletes the decrypted phone. Always run it, even after an error. Uncovered screenshots and logs stay until you delete them.
+- **No secrets in commands.** Type passwords and codes directly in the emulator. The only exceptions are the two [protected sign-ins](docs/setup.md#protected-sign-ins).
 
-The enrolled golden is intentionally not stored in Git. An authorized operator must provision
-`private/runtime/sealed-goldens/android-phone.tar.zst.age` with the SHA-256 recorded in the pinned
-profile. Then run `bin/guide-capture doctor`; do not boot until every check passes.
+Use the [review checklist](skills/guide-capture/references/annotation-redaction.md) before you approve images. Agents must follow the [capture procedure](skills/guide-capture/SKILL.md).
 
-Only the standing Ishøj/OS2faktor flow needs a credential file:
-
-```bash
-mkdir -p private
-cp .env.example private/.env
-chmod 600 private/.env
-$EDITOR private/.env
-```
-
-The authorization and destination scope for those values is recorded in
-[`docs/login-flow-ishoj.md`](docs/login-flow-ishoj.md).
-
-## Workflow
-
-1. Create a specification beneath [`specs/`](specs/) with a safe start target, ordered capture
-   steps, and an explicit `redact` array for every step. Run `validate` before booting.
-2. Run `doctor`, boot the disposable emulator, and open the specification's start target.
-3. For each action, wait for one exact selector, inspect its private evidence, capture the screen
-   before the action, tap it, and verify the resulting state. Capture-only steps use `dump` followed
-   by `shot`.
-4. Inspect every raw PNG at full resolution. Record all redactions and optional highlight bounds in
-   the specification.
-5. Run `annotate`, then immediately run `kill android` before waiting for human review.
-6. Review every staged PNG independently for privacy coverage and instructional target fit. Copy
-   only owner-approved PNGs into the guides repository.
-
-The core command sequence is:
-
-```bash
-bin/guide-capture validate specs/guide-name.android.json
-bin/guide-capture doctor
-bin/guide-capture boot android
-bin/guide-capture open android https://example.dk
-bin/guide-capture wait android '{"text":"Filer"}'
-bin/guide-capture shot android 02
-bin/guide-capture tap android '{"text":"Filer"}'
-bin/guide-capture wait android '{"text":"Sikre filer"}'
-bin/guide-capture annotate specs/guide-name.android.json
-bin/guide-capture kill android
-```
-
-Raw PNGs are retained in `private/runtime/raw-captures/<run-id>/`; reviewed output is staged in
-`private/reviewed-output/<slug>/`. To correct offline bounds after shutdown, archive the rejected
-reviewed-output directory and pass the exact retained run ID:
-
-```bash
-bin/guide-capture annotate specs/guide-name.android.json android-20260805T113051Z-69884
-```
-
-Every action command writes one machine-readable JSON object to stdout for success or a handled
-failure. Human-readable status goes to stderr. Run `bin/guide-capture --help` for the complete
-command list.
-
-## Layout
-
-```text
-bin/         side-effecting wrapper and staged-path guard
-lib/         Python validation/image pipeline and Node WebView helper
-specs/       capture and annotation specifications
-profiles/    pinned Android environment
-skills/      binding agent operating procedure and review criteria
-docs/        credential authorization and environment-specific rationale
-examples/    frozen reviewed output
-private/     gitignored runtime, credentials, raw evidence, and working output
-```
-
-Set `GUIDE_CAPTURE_PRIVATE` to relocate the private tree.
+[Setup and operation](docs/setup.md) also covers corrections, more commands and development.
 
 ## License
 
-© edbpede. Original project code is licensed under the [GNU Affero General Public License](LICENSE),
-version 3 or (at your option) any later version (`AGPL-3.0-or-later`). Third-party components and
-tools retain their respective licenses and notices.
+© edbpede. [AGPL-3.0-or-later](LICENSE). Third-party components and tools keep their own licenses and notices.
