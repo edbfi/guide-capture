@@ -46,6 +46,7 @@ To capture another app, or if you can't get the image, seal your own phone:
 2. Clear cookies and site data, then shut it down.
 3. Make the profile match it, and move any older sealed image away.
 4. Run `bin/guide-capture seal android` and choose a passphrase. This also records the checksum in the profile.
+5. When `boot` works with the sealed image, delete `edb-phone-setup.avd` and `edb-phone-setup.ini` from `private/runtime/avd/`. They are an unencrypted copy of the phone.
 
 ## Guide file
 
@@ -79,7 +80,7 @@ Create one JSON file per guide in `specs/`:
 
 Areas are pixels in the screenshot: left, top, right, bottom.
 
-`find` and `expect_after` can note what to tap in a step and what should appear. They are notes for whoever captures: no command carries them out.
+A step can also have `find`, what to tap, and `expect_after`, what should then appear. Write both as in [Taps and text](#taps-and-text), such as `{"text":"Filer"}`. They only guide whoever captures: no command carries them out.
 
 Check the file with `bin/guide-capture validate specs/my-guide.json`. This needs no phone.
 
@@ -99,7 +100,7 @@ Name what to tap by its exact `text`, `content_desc` or `resource_id`. If nothin
 
 Existing images are never overwritten. To change a cover or a highlight, no new capture is needed:
 
-1. Move the guide's folder from `private/reviewed-output/` to somewhere under `private/runtime/`.
+1. If the guide has a folder in `private/reviewed-output/`, move it to somewhere under `private/runtime/`.
 2. Correct the guide file.
 3. Run `annotate` again with the run's name, which is its folder name in `private/runtime/raw-captures/`:
 

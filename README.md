@@ -60,7 +60,7 @@ You need a Mac with Apple Silicon.
    bin/guide-capture kill android
    ```
 
-The images are in `private/reviewed-output/`, in a folder named after the guide. See [a finished guide](examples/hvordan-bruger-jeg-os2faktor/).
+The images are in `private/reviewed-output/`, in a folder named after the guide. See [a finished guide](examples/hvordan-bruger-jeg-os2faktor/). If `annotate` failed or a cover is wrong, [run it again](docs/setup.md#corrections) without a new capture.
 
 ## Protecting personal data
 
